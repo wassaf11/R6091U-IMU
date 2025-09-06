@@ -1,0 +1,29 @@
+import serial, struct, time
+
+PORT = "/dev/ttyUSB0"        
+BAUD = 115200
+HEADER = b'\xAA\x55'
+
+ser = serial.Serial(PORT, BAUD, timeout=0.1)
+index = 0
+
+while True:
+    
+    yaw, yaw_rate = 123, 45
+    ax, ay, az = 100, -50, 16384
+    turns = 1
+
+    
+    payload = struct.pack("<BhhhhhB", index, yaw, yaw_rate, ax, ay, az, turns)
+    checksum = sum(payload) & 0xFF
+    frame = HEADER + payload + bytes([checksum])
+
+    
+    ser.write(frame)
+    print(f"Sent idx={index}")
+    response = ser.readline().decode(errors="ignore").strip()
+    if response:
+        print("STM32:", response)
+
+    index = (index + 1) & 0xFF
+    time.sleep(1)
